@@ -12,12 +12,12 @@
 | Check | Passed? | What I read |
 | --- | --- | --- |
 | 1. Git and GitHub | Yes | Passed the test, nothing to read | | |
-| 2. The terminal | | |
-| 3. Reading TypeScript | | |
-| 4. HTTP, JSON and APIs | | |
+| 2. The terminal | Not yet | Will take the test | | |
+| 3. Reading TypeScript | Not yet | Will take the test | | |
+| 4. HTTP, JSON and APIs | Not yet | Will take the test | | |
 | 5. SQL basics | No | Reading the linked book section  | | |
-| 6. Keeping secrets safe | | |
-| 7. Working with Claude in a Claude project | | |
+| 6. Keeping secrets safe | Not yet | Will take the test | | |
+| 7. Working with Claude in a Claude project | Not yet | Will take the test | | |
 
 ## Reflection
 
