@@ -11,16 +11,16 @@
 
 | Check | Passed? | What I read |
 | --- | --- | --- |
-| 1. Git and GitHub | | |
+| 1. Git and GitHub | Yes | Passed the test, nothing to read | | |
 | 2. The terminal | | |
 | 3. Reading TypeScript | | |
 | 4. HTTP, JSON and APIs | | |
-| 5. SQL basics | | |
+| 5. SQL basics | No | Reading the linked book section  | | |
 | 6. Keeping secrets safe | | |
 | 7. Working with Claude in a Claude project | | |
 
 ## Reflection
 
-- What I learned:
-- What was hard, and how I got past it:
-- What I will learn next on my own:
+- What I learned: How to run and deploy an MCP server.
+- What was hard, and how I got past it: Connecting the Inspector. I added my localhost URL.
+- What I will learn next on my own: TypeScript basics.
