@@ -12,12 +12,12 @@
 | Check | Passed? | What I read |
 | --- | --- | --- |
 | 1. Git and GitHub | Yes | Passed the test, nothing to read | | |
-| 2. The terminal | Not yet | Will take the test | | |
+| 2. The terminal | Yes | Practised with help, learned env variables last only in one terminal | | |
 | 3. Reading TypeScript | Not yet | Will take the test | | |
-| 4. HTTP, JSON and APIs | Not yet | Will take the test | | |
-| 5. SQL basics | yes | Reading the linked book section  | | |
-| 6. Keeping secrets safe | Not yet | Will take the test | | |
-| 7. Working with Claude in a Claude project | Not yet | Will take the test | | |
+| 4. HTTP, JSON and APIs | Yes | Practised with help: 200 means success, 404 means not found, data came as JSON | | |
+| 5. SQL basics | Yes | Practised with help: WHERE filters, GROUP BY with SUM totals each customer | | |
+| 6. Keeping secrets safe | Yes | Practised with help: local secrets in .dev.vars, deployed ones with cf workers secrets, change a leaked key first | | |
+| 7. Working with Claude in a Claude project | Not yet | Need to set up the Claude project | | |
 
 ## Reflection
 
