@@ -17,7 +17,7 @@
 | 4. HTTP, JSON and APIs | Yes | Practised with help: 200 means success, 404 means not found, data came as JSON | | |
 | 5. SQL basics | Yes | Practised with help: WHERE filters, GROUP BY with SUM totals each customer | | |
 | 6. Keeping secrets safe | Yes | Practised with help: local secrets in .dev.vars, deployed ones with cf workers secrets, change a leaked key first | | |
-| 7. Working with Claude in a Claude project | Not yet | Need to set up the Claude project | | |
+| 7. Working with Claude in a Claude project | Not yet | Free plan has no threads or Code tab, so I could not take this test | | |
 
 ## Reflection
 
