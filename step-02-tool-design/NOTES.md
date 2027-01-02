@@ -1,3 +1,5 @@
+https://learn-mcp-step-02.ubaid-mcp.workers.dev/mcp
+
 # Step 02 Notes
 
 1. What I learned: When a tool has a clear name and description, the AI picks the right tool.
