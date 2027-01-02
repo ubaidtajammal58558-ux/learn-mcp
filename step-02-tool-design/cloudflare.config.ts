@@ -1,4 +1,4 @@
-import { defineConfig } from "cf/config";
+import { bindings, defineConfig } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
@@ -7,6 +7,9 @@ export default defineConfig({
     // Cloudflare reads this date in UTC, so use today's date in UTC.
     compatibilityDate: "2026-12-27",
     entrypoint,
+    env: {
+      NOTES: bindings.kv(),
+    },
     observability: {
       enabled: true,
       logs: { enabled: true },

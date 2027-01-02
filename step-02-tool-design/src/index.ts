@@ -1,111 +1,142 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
+import { env } from "cloudflare:workers";
 import { z } from "zod";
 
-// A fresh MCP server is built for every request. Module scope holds no
-// per-request state, so any copy of the Worker can answer any call.
+const PREFIX = "note:";
+
+const noteSchema = z.object({
+	id: z.string(),
+	title: z.string(),
+	body: z.string(),
+	createdAt: z.string(),
+});
+
+const idSchema = z
+	.string()
+	.trim()
+	.min(1)
+	.max(64)
+	.describe("The note id, as returned by list_notes or create_note");
+
+function notFound(id: string) {
+	return {
+		isError: true,
+		content: [
+			{
+				type: "text" as const,
+				text: `No note with id "${id}". Call list_notes to get the valid ids.`,
+			},
+		],
+	};
+}
+
+// A fresh server for every request. Notes live in KV, never in memory.
 function createServer() {
-	const server = new McpServer({
-		name: "learn-mcp-step-02",
-		version: "1.0.0",
-	});
+	const server = new McpServer({ name: "learn-mcp-step-02", version: "1.0.0" });
 
 	server.registerTool(
-		"greet",
+		"list_notes",
 		{
-			title: "Greet someone",
+			title: "List notes",
 			description:
-				"Return a friendly greeting for a person by name. Use it when the user asks for a greeting, a hello or a welcome for someone.",
+				"List saved notes with their ids and titles. Use it when the user asks what notes exist, or to find a note's id.",
 			inputSchema: z.object({
-				name: z
-					.string()
-					.trim()
-					.min(1)
-					.max(80)
-					.describe("The name of the person to greet"),
+				limit: z.number().int().min(1).max(100).default(20).describe("Maximum notes to return"),
 			}),
 			outputSchema: z.object({
-				greeting: z.string(),
+				notes: z.array(z.object({ id: z.string(), title: z.string() })),
+				hasMore: z.boolean(),
 			}),
-			annotations: {
-				readOnlyHint: true,
-				destructiveHint: false,
-				idempotentHint: true,
-				openWorldHint: false,
-			},
+			annotations: { readOnlyHint: true, openWorldHint: false },
 		},
-		async ({ name }) => {
-			const greeting = `Hello, ${name}! Welcome to Stockroom.`;
+		async ({ limit }) => {
+			const result = await env.NOTES.list<{ title: string }>({ prefix: PREFIX, limit });
+			const notes = result.keys.map((key) => ({
+				id: key.name.slice(PREFIX.length),
+				title: key.metadata?.title ?? "Untitled",
+			}));
+			const text = notes.length
+				? notes.map((n) => `${n.title} (id: ${n.id})`).join("\n")
+				: "There are no notes yet.";
 			return {
-				structuredContent: { greeting },
-				content: [{ type: "text", text: greeting }],
+				structuredContent: { notes, hasMore: !result.list_complete },
+				content: [{ type: "text", text }],
 			};
 		},
 	);
 
 	server.registerTool(
-		"get_time",
+		"get_note",
 		{
-			title: "Get the current time",
+			title: "Read a note",
 			description:
-				"Return the current date and time, optionally in any IANA time zone such as Asia/Karachi or America/New_York. Defaults to UTC. Use it when the user asks what time or date it is, here or somewhere else.",
+				"Read the full text of one saved note by id. Use it when the user wants to open or read a note.",
+			inputSchema: z.object({ id: idSchema }),
+			outputSchema: noteSchema,
+			annotations: { readOnlyHint: true, openWorldHint: false },
+		},
+		async ({ id }) => {
+			const note = await env.NOTES.get<z.infer<typeof noteSchema>>(PREFIX + id, "json");
+			if (!note) return notFound(id);
+			return {
+				structuredContent: note,
+				content: [{ type: "text", text: `${note.title}\n\n${note.body}` }],
+			};
+		},
+	);
+
+	server.registerTool(
+		"create_note",
+		{
+			title: "Create a note",
+			description:
+				"Save a new note with a title and text. Use it when the user asks to note, save, write down or remember something.",
 			inputSchema: z.object({
-				timezone: z
-					.string()
-					.trim()
-					.min(1)
-					.max(64)
-					.optional()
-					.describe(
-						"IANA time zone name, for example Asia/Karachi. Defaults to UTC.",
-					),
+				title: z.string().trim().min(1).max(120).describe("Short title"),
+				body: z.string().trim().min(1).max(5000).describe("The note text"),
 			}),
-			outputSchema: z.object({
-				timezone: z.string(),
-				time: z.string(),
-				iso: z.string(),
-			}),
+			outputSchema: noteSchema,
+			annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+		},
+		async ({ title, body }) => {
+			const note = { id: crypto.randomUUID(), title, body, createdAt: new Date().toISOString() };
+			await env.NOTES.put(PREFIX + note.id, JSON.stringify(note), { metadata: { title } });
+			return {
+				structuredContent: note,
+				content: [{ type: "text", text: `Saved note "${title}" (id: ${note.id}).` }],
+			};
+		},
+	);
+
+	server.registerTool(
+		"delete_note",
+		{
+			title: "Delete a note",
+			description:
+				"Permanently delete one saved note by id. Use it only when the user asks to delete or remove a note.",
+			inputSchema: z.object({ id: idSchema }),
+			outputSchema: z.object({ deletedId: z.string() }),
 			annotations: {
-				readOnlyHint: true,
-				destructiveHint: false,
-				idempotentHint: false,
+				readOnlyHint: false,
+				destructiveHint: true,
+				idempotentHint: true,
 				openWorldHint: false,
 			},
 		},
-		async ({ timezone }) => {
-			const zone = timezone ?? "UTC";
-			try {
-				const now = new Date();
-				const time = new Intl.DateTimeFormat("en-US", {
-					timeZone: zone,
-					dateStyle: "full",
-					timeStyle: "long",
-				}).format(now);
-				return {
-					structuredContent: { timezone: zone, time, iso: now.toISOString() },
-					content: [
-						{ type: "text", text: `The current time in ${zone} is ${time}.` },
-					],
-				};
-			} catch {
-				return {
-					isError: true,
-					content: [
-						{
-							type: "text",
-							text: `Unknown time zone "${zone}". Use an IANA name such as Asia/Karachi or UTC.`,
-						},
-					],
-				};
-			}
+		async ({ id }) => {
+			if ((await env.NOTES.get(PREFIX + id)) === null) return notFound(id);
+			await env.NOTES.delete(PREFIX + id);
+			return {
+				structuredContent: { deletedId: id },
+				content: [{ type: "text", text: `Deleted note ${id}.` }],
+			};
 		},
 	);
 
 	return server;
 }
 
-// Created once when the Worker starts. The handler holds no request data:
-// it calls createServer() to build a fresh server for every request.
 const handler = createMcpHandler(createServer, { route: "/mcp" });
 
 export default {
